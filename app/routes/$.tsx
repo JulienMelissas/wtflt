@@ -1,7 +1,6 @@
-import { json } from "@remix-run/cloudflare";
-import { Link } from "@remix-run/react";
+import { data, Link } from "react-router";
 
-export const loader = () => json(null, { status: 404 });
+export const loader = () => data(null, { status: 404 });
 
 export default function Fucked() {
   return (

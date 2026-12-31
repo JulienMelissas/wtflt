@@ -1,17 +1,19 @@
-import { json, redirect } from "@remix-run/cloudflare";
-import { useCatch, useLoaderData, Link } from "@remix-run/react";
+import { data, isRouteErrorResponse, Link, redirect } from "react-router";
 import { useState } from "react";
 
 import arrayShuffle from "array-shuffle";
 
+import { envContext } from "~/context";
 import { getSimilarArtists } from "~/lastfm";
 import { messages } from "~/assets/messages";
 
 import { Artist } from "~/components/Artist";
 
-export const loader = async ({ context, request }: { context: any, request: any  }) => {
+import type { Route } from "./+types/recommend";
+
+export const loader = async ({ context, request }: Route.LoaderArgs) => {
   // Load the API key up
-  const LAST_FM_API_KEY = context.LAST_FM_API_KEY;
+  const LAST_FM_API_KEY = context.get(envContext).LAST_FM_API_KEY;
   
   // Grab the URL params
   const url = new URL(request.url);
@@ -28,32 +30,32 @@ export const loader = async ({ context, request }: { context: any, request: any 
     lastfmArtists = await getSimilarArtists(artist, LAST_FM_API_KEY);
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
-    throw json("Last.fm is fucked right now. Try again later.", { status: 503 });
+    throw data("Last.fm is fucked right now. Try again later.", { status: 503 });
   }
 
   // Last.fm doesn't know this artist
   if (!lastfmArtists) {
-    throw json("Never fucking heard of them.", { status: 404 });
+    throw data("Never fucking heard of them.", { status: 404 });
   }
 
   // Last.fm knows this artist, but not anyone like them
   if (!lastfmArtists.length) {
-    throw json("Last.fm has no fucking idea who sounds like them.", { status: 404 });
+    throw data("Last.fm has no fucking idea who sounds like them.", { status: 404 });
   }
 
   // ...if we do have artists, shuffle them
   const similarArtists = arrayShuffle(lastfmArtists);
 
   // Pass the data on...
-  return json({
+  return {
     artist,
     messages,
     similarArtists,
-  });
+  };
 };
 
-export default function Artists() {
-  const { messages, similarArtists } = useLoaderData<typeof loader>();
+export default function Artists({ loaderData }: Route.ComponentProps) {
+  const { messages, similarArtists } = loaderData;
 
   const [ count, setCount ] = useState(0);
 
@@ -79,13 +81,11 @@ export default function Artists() {
   );
 }
 
-// Shown when the loader throws a response
-export function CatchBoundary() {
-  const { data } = useCatch();
-
+// Shown when the loader throws one of the messages above, or something breaks
+export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   return (
     <>
-      <h1>{data}</h1>
+      <h1>{isRouteErrorResponse(error) ? error.data : "Something fucking broke."}</h1>
       <Link className="small" to="/">Pick another artist.</Link>
     </>
   );

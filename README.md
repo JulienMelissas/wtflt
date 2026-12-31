@@ -28,6 +28,7 @@ You need Node 22.22 or newer and a Last.fm API key. Last.fm requires a Pro subsc
 | `npm run build` | Production build |
 | `npm run typecheck` | Type checks |
 | `npm run lint` | Lint |
+| `npm test` | Tests |
 
 ## Deployment
 

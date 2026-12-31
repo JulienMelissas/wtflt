@@ -6,34 +6,18 @@ Built with [React Router](https://reactrouter.com), the [Last.fm API](https://ww
 
 ## Development
 
-You need Node 22.22 or newer and a Last.fm API key. Last.fm requires a Pro subscription for API keys.
+You need Node 22.22+ and a [Last.fm API key](https://www.last.fm/api/account/create), which requires Last.fm Pro.
 
-1. Create a `.env` file:
+```sh
+echo "LAST_FM_API_KEY=your-key" > .env
+npm install
+npm run dev
+```
 
-   ```
-   LAST_FM_API_KEY=your-key
-   ```
-
-2. Install and run:
-
-   ```sh
-   npm install
-   npm run dev
-   ```
-
-| Command | What it does |
-|---|---|
-| `npm run dev` | Development server with hot reloading |
-| `npm start` | Production build in Cloudflare's local runtime |
-| `npm run build` | Production build |
-| `npm run typecheck` | Type checks |
-| `npm run lint` | Lint |
-| `npm test` | Tests |
+Before pushing, run `npm run lint`, `npm run typecheck` and `npm test`. To try the production build locally, run `npm start`.
 
 ## Deployment
 
-Cloudflare Pages deploys `main` to the live site, and other branches to preview URLs.
+Cloudflare Pages deploys `main` to the live site and other branches to preview URLs. It runs `npm run build`, serves `public`, and needs `LAST_FM_API_KEY` set for Production and Preview.
 
-- **Build command:** `npm run build`
-- **Build output directory:** `public` (generated, so put static files in `static`)
-- **Secret:** `LAST_FM_API_KEY`, for both Production and Preview
+`public` is generated, so put static files in `static`.

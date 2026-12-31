@@ -9,29 +9,30 @@ export interface SimilarArtist {
   url: string,
 }
 
-interface SimilarArtistsResponse {
+interface LastfmResponse {
   error?: number,
   message?: string,
+  // artist.getsimilar
   similarartists?: { artist?: SimilarArtist[] },
+  // artist.getinfo
+  artist?: { similar?: { artist?: SimilarArtist[] } },
 }
 
 /**
- * Gets Similar Artists
+ * Calls a Last.fm artist method
  *
  * Throws if Last.fm can't be reached or returns an error. Error messages never
  * include the request URL, because it contains the API key.
  *
- * @param artist
- * @param apiKey
- * @returns the similar artists, or null if Last.fm doesn't know the artist
+ * @returns the response, or null if Last.fm doesn't know the artist
  */
-export async function getSimilarArtists( artist: string, apiKey?: string ): Promise<SimilarArtist[] | null> {
+async function callLastfm( method: string, artist: string, apiKey?: string ): Promise<LastfmResponse | null> {
   if (!apiKey) {
     throw new Error('LAST_FM_API_KEY is not set');
   }
 
   const params = new URLSearchParams({
-    method: 'artist.getsimilar',
+    method,
     artist,
     api_key: apiKey,
     autocorrect: '1',
@@ -48,7 +49,7 @@ export async function getSimilarArtists( artist: string, apiKey?: string ): Prom
     throw new Error(`Last.fm request failed (${error instanceof Error ? error.name : 'unknown error'})`);
   }
 
-  let data: SimilarArtistsResponse | null;
+  let data: LastfmResponse | null;
   try {
     data = JSON.parse(body);
   } catch {
@@ -63,10 +64,37 @@ export async function getSimilarArtists( artist: string, apiKey?: string ): Prom
     throw new Error(`Last.fm error ${data.error}: ${data.message} (HTTP ${status})`);
   }
 
-  const similarArtists = data?.similarartists?.artist;
-  if (!Array.isArray(similarArtists)) {
+  if (!data) {
     throw new Error(`Last.fm returned an unexpected response (HTTP ${status})`);
   }
 
-  return similarArtists;
+  return data;
+}
+
+/**
+ * Gets Similar Artists
+ *
+ * @param artist
+ * @param apiKey
+ * @returns the similar artists, or null if Last.fm doesn't know the artist
+ */
+export async function getSimilarArtists( artist: string, apiKey?: string ): Promise<SimilarArtist[] | null> {
+  const data = await callLastfm('artist.getsimilar', artist, apiKey);
+  if (!data) {
+    return null;
+  }
+
+  const similarArtists = data.similarartists?.artist;
+  if (!Array.isArray(similarArtists)) {
+    throw new Error('Last.fm returned an unexpected artist.getsimilar response');
+  }
+
+  if (similarArtists.length) {
+    return similarArtists;
+  }
+
+  // Some artists (like Poliça) have an empty list here, but a short one in their info
+  const info = await callLastfm('artist.getinfo', artist, apiKey);
+  const infoArtists = info?.artist?.similar?.artist;
+  return Array.isArray(infoArtists) ? infoArtists : [];
 }

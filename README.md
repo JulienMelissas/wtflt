@@ -14,7 +14,7 @@ npm install
 npm run dev
 ```
 
-Before pushing, run `npm run lint` and `npm run typecheck`. To try the production build locally, run `npm start`.
+Before pushing, run `npm run lint`, `npm run typecheck` and `npm test`. To try the production build locally, run `npm start`.
 
 ## Deployment
 

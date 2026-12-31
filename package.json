@@ -7,7 +7,8 @@
     "build": "react-router build && node scripts/copy-client.js",
     "start": "npm run build && wrangler pages dev public",
     "lint": "oxlint --deny-warnings",
-    "typecheck": "react-router typegen && tsc"
+    "typecheck": "react-router typegen && tsc",
+    "test": "vitest run"
   },
   "engines": {
     "node": ">=22.22.0"
@@ -29,6 +30,7 @@
     "oxlint": "^1.100.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
+    "vitest": "^5.1.2",
     "wrangler": "^4.177.0"
   }
 }

@@ -4,6 +4,9 @@ const TIMEOUT_MS = 8000;
 // Last.fm uses error 6 when it can't find the artist
 const ARTIST_NOT_FOUND = 6;
 
+// Popular tags that say nothing about how an artist sounds
+const IGNORED_TAGS = ['seen live', 'favorites', 'favourites'];
+
 export interface SimilarArtist {
   name: string,
   url: string,
@@ -14,26 +17,28 @@ interface LastfmResponse {
   message?: string,
   // artist.getsimilar
   similarartists?: { artist?: SimilarArtist[] },
-  // artist.getinfo
-  artist?: { similar?: { artist?: SimilarArtist[] } },
+  // artist.gettoptags
+  toptags?: { tag?: { name: string }[], '@attr'?: { artist?: string } },
+  // tag.gettopartists
+  topartists?: { artist?: SimilarArtist[] },
 }
 
 /**
- * Calls a Last.fm artist method
+ * Calls a Last.fm API method
  *
  * Throws if Last.fm can't be reached or returns an error. Error messages never
  * include the request URL, because it contains the API key.
  *
- * @returns the response, or null if Last.fm doesn't know the artist
+ * @returns the response, or null if Last.fm can't find what was asked for
  */
-async function callLastfm( method: string, artist: string, apiKey?: string ): Promise<LastfmResponse | null> {
+async function callLastfm( method: string, methodParams: Record<string, string>, apiKey?: string ): Promise<LastfmResponse | null> {
   if (!apiKey) {
     throw new Error('LAST_FM_API_KEY is not set');
   }
 
   const params = new URLSearchParams({
+    ...methodParams,
     method,
-    artist,
     api_key: apiKey,
     autocorrect: '1',
     format: 'json',
@@ -79,7 +84,7 @@ async function callLastfm( method: string, artist: string, apiKey?: string ): Pr
  * @returns the similar artists, or null if Last.fm doesn't know the artist
  */
 export async function getSimilarArtists( artist: string, apiKey?: string ): Promise<SimilarArtist[] | null> {
-  const data = await callLastfm('artist.getsimilar', artist, apiKey);
+  const data = await callLastfm('artist.getsimilar', { artist }, apiKey);
   if (!data) {
     return null;
   }
@@ -93,8 +98,30 @@ export async function getSimilarArtists( artist: string, apiKey?: string ): Prom
     return similarArtists;
   }
 
-  // Some artists (like Poliça) have an empty list here, but a short one in their info
-  const info = await callLastfm('artist.getinfo', artist, apiKey);
-  const infoArtists = info?.artist?.similar?.artist;
-  return Array.isArray(infoArtists) ? infoArtists : [];
+  // Last.fm has an empty list for some artists it knows (like Poliça)
+  return getArtistsInSameGenre(artist, apiKey);
+}
+
+/**
+ * Gets the top artists for an artist's most popular tag
+ *
+ * @returns the artists, which is an empty list if the artist has no useful tags
+ */
+async function getArtistsInSameGenre( artist: string, apiKey?: string ): Promise<SimilarArtist[]> {
+  const tagData = await callLastfm('artist.gettoptags', { artist }, apiKey);
+  const tags = tagData?.toptags?.tag;
+  const tag = Array.isArray(tags) && tags.find(({ name }) => !IGNORED_TAGS.includes(name.toLowerCase()));
+  if (!tag) {
+    return [];
+  }
+
+  const artistData = await callLastfm('tag.gettopartists', { tag: tag.name }, apiKey);
+  const topArtists = artistData?.topartists?.artist;
+  if (!Array.isArray(topArtists)) {
+    return [];
+  }
+
+  // Don't recommend the artist we started with
+  const correctedName = tagData?.toptags?.['@attr']?.artist ?? artist;
+  return topArtists.filter(({ name }) => name.toLowerCase() !== correctedName.toLowerCase());
 }

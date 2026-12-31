@@ -1,34 +1,28 @@
-import type { MetaFunction } from "@remix-run/cloudflare";
 import {
   Links,
-  LiveReload,
   Meta,
   Outlet,
   Scripts,
   ScrollRestoration,
-} from "@remix-run/react";
+} from "react-router";
 
-import normalize from "normalize.css";
-import styles from "~/assets/styles.css";
+import "normalize.css";
+import "~/assets/styles.css";
 
 export function links() {
   return [
     { rel: "icon", href: "data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎧</text></svg>" },
-    { rel: "stylesheet", href: normalize },
-    { rel: "stylesheet", href: styles },
   ];
 }
 
-export const meta: MetaFunction = () => ({
-  charset: "utf-8",
-  title: "What The Fuck Should I Listen To Right Now?",
-  viewport: "width=device-width,initial-scale=1",
-});
+export const meta = () => [{ title: "What The Fuck Should I Listen To Right Now?" }];
 
 export default function App() {
   return (
     <html lang="en">
       <head>
+        <meta charSet="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
         <Meta />
         <Links />
         {/* Google tag (gtag.js) */}
@@ -58,7 +52,6 @@ export default function App() {
         </div>
         <ScrollRestoration />
         <Scripts />
-        <LiveReload />
       </body>
     </html>
   );

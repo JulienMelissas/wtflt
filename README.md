@@ -1,22 +1,38 @@
-# Welcome to Remix!
+# What The Fuck Should I Listen To Right Now?
 
-- [Remix Docs](https://remix.run/docs)
+Put in an artist you like, get told what to fucking listen to. Live at [whatthefuckshouldilistentorightnow.com](https://whatthefuckshouldilistentorightnow.com).
+
+Built with [React Router](https://reactrouter.com), the [Last.fm API](https://www.last.fm/api) and [Cloudflare Pages](https://developers.cloudflare.com/pages/).
 
 ## Development
 
-You will be utilizing Wrangler for local development to emulate the Cloudflare runtime. This is already wired up in your package.json as the `dev` script:
+You need Node 22.22 or newer and a Last.fm API key. Last.fm requires a Pro subscription for API keys.
 
-```sh
-# start the remix dev server and wrangler
-npm run dev
-```
+1. Create a `.env` file:
 
-Open up [http://127.0.0.1:8788](http://127.0.0.1:8788) and you should be ready to go!
+   ```
+   LAST_FM_API_KEY=your-key
+   ```
+
+2. Install and run:
+
+   ```sh
+   npm install
+   npm run dev
+   ```
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Development server with hot reloading |
+| `npm start` | Production build in Cloudflare's local runtime |
+| `npm run build` | Production build |
+| `npm run typecheck` | Type checks |
+| `npm run lint` | Lint |
 
 ## Deployment
 
-Cloudflare Pages are currently only deployable through their Git provider integrations.
+Cloudflare Pages deploys `main` to the live site, and other branches to preview URLs.
 
-If you don't already have an account, then [create a Cloudflare account here](https://dash.cloudflare.com/sign-up/pages) and after verifying your email address with Cloudflare, go to your dashboard and follow the [Cloudflare Pages deployment guide](https://developers.cloudflare.com/pages/framework-guides/deploy-anything).
-
-Configure the "Build command" should be set to `npm run build`, and the "Build output directory" should be set to `public`.
+- **Build command:** `npm run build`
+- **Build output directory:** `public` (generated, so put static files in `static`)
+- **Secret:** `LAST_FM_API_KEY`, for both Production and Preview

@@ -1,7 +1,8 @@
 node_modules
 
-/.cache
-/functions/\[\[path\]\].js
-/functions/\[\[path\]\].js.map
-/public/build
+/.react-router
+/.wrangler
+/build
+/public
 .env
+.dev.vars

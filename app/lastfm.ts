@@ -10,13 +10,21 @@ const IGNORED_TAGS = ['seen live', 'favorites', 'favourites'];
 export interface SimilarArtist {
   name: string,
   url: string,
+  // How similar they are, from "0" to "1". Missing when we fell back to genre.
+  match?: string,
+}
+
+export interface ArtistLookup {
+  // The artist's name, with any spelling corrections from Last.fm
+  name: string,
+  similarArtists: SimilarArtist[],
 }
 
 interface LastfmResponse {
   error?: number,
   message?: string,
   // artist.getsimilar
-  similarartists?: { artist?: SimilarArtist[] },
+  similarartists?: { artist?: SimilarArtist[], '@attr'?: { artist?: string } },
   // artist.gettoptags
   toptags?: { tag?: { name: string }[], '@attr'?: { artist?: string } },
   // tag.gettopartists
@@ -84,6 +92,16 @@ async function callLastfm( method: string, methodParams: Record<string, string>,
  * @returns the similar artists, or null if Last.fm doesn't know the artist
  */
 export async function getSimilarArtists( artist: string, apiKey?: string ): Promise<SimilarArtist[] | null> {
+  const lookup = await lookUpArtist(artist, apiKey);
+  return lookup && lookup.similarArtists;
+}
+
+/**
+ * Gets an artist's corrected name along with their similar artists
+ *
+ * @returns null if Last.fm doesn't know the artist
+ */
+export async function lookUpArtist( artist: string, apiKey?: string ): Promise<ArtistLookup | null> {
   const data = await callLastfm('artist.getsimilar', { artist }, apiKey);
   if (!data) {
     return null;
@@ -95,7 +113,7 @@ export async function getSimilarArtists( artist: string, apiKey?: string ): Prom
   }
 
   if (similarArtists.length) {
-    return similarArtists;
+    return { name: data.similarartists?.['@attr']?.artist ?? artist, similarArtists };
   }
 
   // Last.fm has an empty list for some artists it knows (like Poliça)
@@ -105,23 +123,23 @@ export async function getSimilarArtists( artist: string, apiKey?: string ): Prom
 /**
  * Gets the top artists for an artist's most popular tag
  *
- * @returns the artists, which is an empty list if the artist has no useful tags
+ * @returns no similar artists if the artist has no useful tags
  */
-async function getArtistsInSameGenre( artist: string, apiKey?: string ): Promise<SimilarArtist[]> {
+async function getArtistsInSameGenre( artist: string, apiKey?: string ): Promise<ArtistLookup> {
   const tagData = await callLastfm('artist.gettoptags', { artist }, apiKey);
+  const name = tagData?.toptags?.['@attr']?.artist ?? artist;
   const tags = tagData?.toptags?.tag;
   const tag = Array.isArray(tags) && tags.find(({ name }) => !IGNORED_TAGS.includes(name.toLowerCase()));
   if (!tag) {
-    return [];
+    return { name, similarArtists: [] };
   }
 
   const artistData = await callLastfm('tag.gettopartists', { tag: tag.name }, apiKey);
   const topArtists = artistData?.topartists?.artist;
   if (!Array.isArray(topArtists)) {
-    return [];
+    return { name, similarArtists: [] };
   }
 
   // Don't recommend the artist we started with
-  const correctedName = tagData?.toptags?.['@attr']?.artist ?? artist;
-  return topArtists.filter(({ name }) => name.toLowerCase() !== correctedName.toLowerCase());
+  return { name, similarArtists: topArtists.filter((other) => other.name.toLowerCase() !== name.toLowerCase()) };
 }

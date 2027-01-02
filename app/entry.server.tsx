@@ -2,8 +2,8 @@ import { renderToReadableStream } from "react-dom/server";
 import { ServerRouter } from "react-router";
 import type { EntryContext } from "react-router";
 
-// functions/[[path]].ts needs the same context object that the routes use
-export { envContext } from "~/context";
+// functions/[[path]].ts needs the same context objects that the routes use
+export { envContext, waitUntilContext } from "~/context";
 
 export default async function handleRequest(
   request: Request,

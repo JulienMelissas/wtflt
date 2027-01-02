@@ -20,4 +20,12 @@ Before pushing, run `npm run lint`, `npm run typecheck` and `npm test`. To try t
 
 Cloudflare Pages deploys `main` to the live site and other branches to preview URLs. It runs `npm run build`, serves `public`, and needs `LAST_FM_API_KEY` set for Production and Preview.
 
+Searches are saved to a [D1](https://developers.cloudflare.com/d1/) database, bound as `DB` in Production only. The table is in `schema.sql`. To see the top artists from the last 30 days, run this in the D1 console:
+
+```sql
+SELECT artist, COUNT(*) AS searches FROM searches
+WHERE searched_at > datetime('now', '-30 days')
+GROUP BY artist ORDER BY searches DESC LIMIT 20;
+```
+
 `public` is generated, so put static files in `static`.

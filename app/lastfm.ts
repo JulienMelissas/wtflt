@@ -12,11 +12,17 @@ export interface SimilarArtist {
   url: string,
 }
 
+export interface SimilarArtists {
+  // The name as Last.fm spells it, if it told us
+  name?: string,
+  artists: SimilarArtist[],
+}
+
 interface LastfmResponse {
   error?: number,
   message?: string,
   // artist.getsimilar
-  similarartists?: { artist?: SimilarArtist[] },
+  similarartists?: { artist?: SimilarArtist[], '@attr'?: { artist?: string } },
   // artist.gettoptags
   toptags?: { tag?: { name: string }[], '@attr'?: { artist?: string } },
   // tag.gettopartists
@@ -83,7 +89,7 @@ async function callLastfm( method: string, methodParams: Record<string, string>,
  * @param apiKey
  * @returns the similar artists, or null if Last.fm doesn't know the artist
  */
-export async function getSimilarArtists( artist: string, apiKey?: string ): Promise<SimilarArtist[] | null> {
+export async function getSimilarArtists( artist: string, apiKey?: string ): Promise<SimilarArtists | null> {
   const data = await callLastfm('artist.getsimilar', { artist }, apiKey);
   if (!data) {
     return null;
@@ -95,7 +101,7 @@ export async function getSimilarArtists( artist: string, apiKey?: string ): Prom
   }
 
   if (similarArtists.length) {
-    return similarArtists;
+    return { name: data.similarartists?.['@attr']?.artist, artists: similarArtists };
   }
 
   // Last.fm has an empty list for some artists it knows (like Poliça)
@@ -105,23 +111,24 @@ export async function getSimilarArtists( artist: string, apiKey?: string ): Prom
 /**
  * Gets the top artists for an artist's most popular tag
  *
- * @returns the artists, which is an empty list if the artist has no useful tags
+ * @returns the artists, which are an empty list if the artist has no useful tags
  */
-async function getArtistsInSameGenre( artist: string, apiKey?: string ): Promise<SimilarArtist[]> {
+async function getArtistsInSameGenre( artist: string, apiKey?: string ): Promise<SimilarArtists> {
   const tagData = await callLastfm('artist.gettoptags', { artist }, apiKey);
+  const name = tagData?.toptags?.['@attr']?.artist;
   const tags = tagData?.toptags?.tag;
   const tag = Array.isArray(tags) && tags.find(({ name }) => !IGNORED_TAGS.includes(name.toLowerCase()));
   if (!tag) {
-    return [];
+    return { name, artists: [] };
   }
 
   const artistData = await callLastfm('tag.gettopartists', { tag: tag.name }, apiKey);
   const topArtists = artistData?.topartists?.artist;
   if (!Array.isArray(topArtists)) {
-    return [];
+    return { name, artists: [] };
   }
 
   // Don't recommend the artist we started with
-  const correctedName = tagData?.toptags?.['@attr']?.artist ?? artist;
-  return topArtists.filter(({ name }) => name.toLowerCase() !== correctedName.toLowerCase());
+  const searchedName = (name ?? artist).toLowerCase();
+  return { name, artists: topArtists.filter((topArtist) => topArtist.name.toLowerCase() !== searchedName) };
 }

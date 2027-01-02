@@ -25,9 +25,9 @@ const artist = (name: string) => ({ name, url: `https://www.last.fm/music/${name
 describe("getSimilarArtists", () => {
   it("returns the similar artists", async () => {
     const artists = [artist("Low"), artist("Codeine")];
-    respond({ similarartists: { artist: artists } });
+    respond({ similarartists: { artist: artists, "@attr": { artist: "Slint" } } });
 
-    await expect(getSimilarArtists("Slint", "key")).resolves.toEqual(artists);
+    await expect(getSimilarArtists("slint", "key")).resolves.toEqual({ name: "Slint", artists });
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 
@@ -95,7 +95,7 @@ describe("getSimilarArtists", () => {
     respond({ topartists: { artist: [artist("POLIÇA"), artist("Beach House")] } });
 
     // Searched without the cedilla, which Last.fm corrects
-    await expect(getSimilarArtists("Polica", "key")).resolves.toEqual([artist("Beach House")]);
+    await expect(getSimilarArtists("Polica", "key")).resolves.toEqual({ name: "Poliça", artists: [artist("Beach House")] });
 
     expect([0, 1, 2].map((call) => requestedUrl(call).searchParams.get("method")))
       .toEqual(["artist.getsimilar", "artist.gettoptags", "tag.gettopartists"]);
@@ -106,7 +106,7 @@ describe("getSimilarArtists", () => {
     respond({ similarartists: { artist: [] } });
     respond({ toptags: { tag: [{ name: "seen live" }] } });
 
-    await expect(getSimilarArtists("Slint", "key")).resolves.toEqual([]);
+    await expect(getSimilarArtists("Slint", "key")).resolves.toEqual({ name: undefined, artists: [] });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

@@ -3,8 +3,9 @@ import { useState } from "react";
 
 import arrayShuffle from "array-shuffle";
 
-import { envContext } from "~/context";
+import { envContext, waitUntilContext } from "~/context";
 import { getSimilarArtists } from "~/lastfm";
+import { cleanArtistName, saveSearch } from "~/searches";
 import { messages } from "~/assets/messages";
 
 import { Artist } from "~/components/Artist";
@@ -12,8 +13,8 @@ import { Artist } from "~/components/Artist";
 import type { Route } from "./+types/recommend";
 
 export const loader = async ({ context, request }: Route.LoaderArgs) => {
-  // Load the API key up
-  const LAST_FM_API_KEY = context.get(envContext).LAST_FM_API_KEY;
+  // Load the API key and the database up
+  const { LAST_FM_API_KEY, DB } = context.get(envContext);
   
   // Grab the URL params
   const url = new URL(request.url);
@@ -33,18 +34,24 @@ export const loader = async ({ context, request }: Route.LoaderArgs) => {
     throw data("Last.fm is fucked right now. Try again later.", { status: 503 });
   }
 
+  // Save the search, including the ones we can't help with
+  if (DB) {
+    const name = lastfmArtists?.name ?? cleanArtistName(artist);
+    context.get(waitUntilContext)(saveSearch(DB, name, lastfmArtists?.artists.length ?? null));
+  }
+
   // Last.fm doesn't know this artist
   if (!lastfmArtists) {
     throw data("Never fucking heard of them.", { status: 404 });
   }
 
   // Last.fm knows this artist, but not anyone like them
-  if (!lastfmArtists.length) {
+  if (!lastfmArtists.artists.length) {
     throw data("Last.fm has no fucking idea who sounds like them.", { status: 404 });
   }
 
   // ...if we do have artists, shuffle them
-  const similarArtists = arrayShuffle(lastfmArtists);
+  const similarArtists = arrayShuffle(lastfmArtists.artists);
 
   // Pass the data on...
   return {
